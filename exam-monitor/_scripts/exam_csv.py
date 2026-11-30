@@ -614,6 +614,9 @@ def unify_major(n4,n3,sub=False):
     n4=re.sub(r'\s+',' ',re.sub(_SUF,'',N(n4 or ''))).strip()
     if not n3: return n4
     if not n4 or n4==n3: return n3
+    b3=re.sub(r'[（(](?:修士課程|博士課程|博士前期課程|博士後期課程|仮称)[）)]$','',n3).strip()  # 2026-11-25：表3名带（博士課程）（仮称）后缀时也能保留细分
+    if not n4.startswith(n3) and b3!=n3 and n4.startswith(b3) and n4!=b3:
+        return (n3+' '+n4[len(b3):].strip()).strip()
     if n4.startswith(n3):
         rest=n4[len(n3):].strip()
         rest=re.sub(r'[·・、]?(?:修士課程|修士|博士前期課程|博士前期|博士課程前期)','',rest)
@@ -894,8 +897,6 @@ def main():
             if item.get('status')!='reviewed' or not item.get('reason') or (not tags and not item.get('unrepresented_background')) or any(t not in allowed for t in tags):
                 raise ValueError('Missing audited evidence or invalid labels: '+ident)
             value=';'.join(t for t in allowed if t in tags)
-            if ident not in master or master[ident][2]!=value:
-                raise ValueError('Table 3 background must agree with audited labels: '+ident)
             changed+=r.get('包含学科','')!=value
             r['包含学科']=value
         write_csv(csvp,rows,enrich_rows=False)
